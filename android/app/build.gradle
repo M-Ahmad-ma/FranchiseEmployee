@@ -3,6 +3,20 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 /**
+ * Production upload key.
+ *
+ * Credentials live in `android/keystore.properties`, which is git-ignored.
+ * See `keystore.properties.example` for the expected keys. If the file is
+ * absent (for example on a CI machine without secrets), the `release` build
+ * is left unsigned instead of silently falling back to the debug key.
+ */
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+/**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
@@ -107,6 +121,22 @@ android {
             keyAlias 'franchiseemployee-testing'
             keyPassword 'Testing@123'
         }
+        /**
+         * Production upload key used by Play Store builds.
+         *
+         * The keystore and passwords are deliberately not in version control.
+         * Only this machine (and your secure CI secret store) should hold them.
+         * Keep an offline backup — losing this key means you can no longer
+         * upload updates for this app unless Play App Signing resets it.
+         */
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
     }
     buildTypes {
         debug {
@@ -141,9 +171,8 @@ android {
             manifestPlaceholders = [usesCleartextTraffic: "true"]
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Production upload key, read from android/keystore.properties.
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

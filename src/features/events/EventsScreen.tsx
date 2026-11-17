@@ -194,9 +194,6 @@ export function EventsScreen() {
     }
   };
 
-
-
-  console.log(filtered)
   return (
     <DashboardLayout
       title="vents"

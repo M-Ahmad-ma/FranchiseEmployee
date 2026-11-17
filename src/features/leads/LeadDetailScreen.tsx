@@ -214,12 +214,6 @@ export function LeadDetailScreen() {
     try {
       const statuses = await fetchPipelineStatusesCached();
       setPipelineStatuses(statuses);
-      if (__DEV__) {
-        // The status ids come from the server and are not documented, so they
-        // are printed once: this is what tells us which id the app believes
-        // is the follow-up stage.
-        console.log('[lead] pipeline statuses', statuses);
-      }
     } catch {
       // The label is cosmetic — the raw id still posts correctly, which is
       // exactly what the leads table does when its dropdown lookup misses.
@@ -275,14 +269,6 @@ export function LeadDetailScreen() {
 
     setStageSaving(field);
     setStageError(null);
-
-    if (__DEV__) {
-      // Printed before the request so the outgoing values can be read next to
-      // the server's response — a wrong id here is the usual cause.
-      console.log(
-        `[lead] stage change leadId=${leadId} field=${field} value="${value}" followUpStageId=${followUpStageId}`,
-      );
-    }
 
     try {
       await updateLeadStatus(leadId, field, value);
@@ -455,12 +441,6 @@ export function LeadDetailScreen() {
 
     setReverting(true);
     setStageError(null);
-
-    if (__DEV__) {
-      console.log(
-        `[lead] reverting stage leadId=${leadId} back to "${previous}"`,
-      );
-    }
 
     try {
       await updateLeadStatus(leadId, 'pipeline', previous);

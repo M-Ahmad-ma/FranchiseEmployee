@@ -124,10 +124,6 @@ export function DownloadsScreen() {
     );
   }, [downloads, query]);
 
-
-  console.log("download", rows)
-  console.log("filter", filtered)
-
   return (
     <DashboardLayout
       title="Downloads"

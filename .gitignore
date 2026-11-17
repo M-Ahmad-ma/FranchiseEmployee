@@ -31,9 +31,13 @@ local.properties
 *.iml
 *.hprof
 .cxx/
-*.keystor
+*.keystore
 !debug.keystore
 .kotlin/
+
+# Signing secrets — never commit the production keystore or its credentials.
+android/keystore.properties
+android/app/testing.keystore
 
 # node.js
 #

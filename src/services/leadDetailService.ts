@@ -228,14 +228,6 @@ export async function fetchLeadDetail(leadId: string, e_co_id: string): Promise<
     pickString(row, ['e_co_id', 'co_id']) || e_co_id;
   const empId = pickString(row, ['employee_id', 'emp_id']);
 
-  if (__DEV__) {
-    // The short route is enough to read the ids, and it is one request
-    // cheaper than guessing whether the extras are needed.
-    console.log(
-      `[leadDetail] resolving leadId=${leadId} companyId=${companyId} empId=${empId}`,
-    );
-  }
-
   let extras: Record<string, unknown> = {};
   try {
     extras =
@@ -247,13 +239,6 @@ export async function fetchLeadDetail(leadId: string, e_co_id: string): Promise<
   } catch {
     extras = {};
   }
-
-  if (__DEV__) {
-    console.log(
-      `[leadDetail] resolved leadId=${leadId} extras=${Object.keys(extras).join(',') || 'none'}`,
-    );
-  }
-
 
   // `base` carries the comment thread and the attached images, which the short
   // route always returns. `requests` is pinned last so the row the ids were
@@ -311,14 +296,6 @@ export async function updateLeadStatus(
   field: 'pipeline' | 'deal_done',
   status: string,
 ): Promise<boolean> {
-  if (__DEV__) {
-    // The `id` has to be numeric and the `field` has to be one the server
-    // whitelists, so the outgoing values are printed before the request.
-    console.log(
-      `[leadStatus] POST id=${leadId} field=${field} status=${status}`,
-    );
-  }
-
   if (USE_MOCK) {
     await delay();
     logMock(`leads/status ${leadId} ${field}=${status}`, null);
@@ -330,8 +307,6 @@ export async function updateLeadStatus(
     field,
     status,
   });
-
-  console.log(leadId, field, status, "status")
 
   return data === true || (typeof data === 'object' && data?.status === 'success');
 }
