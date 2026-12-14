@@ -118,7 +118,7 @@ export function LeadDetailScreen() {
   const canAddFollowUp = can(P.followupsAdd);
   const canViewMeetings = can(P.meetingsView);
   const canViewPipeline = can(P.leadsView);
-  const canCreateMeeting = can(P.brandsAdd);
+
   const { leadId, investor, phone, company, e_co_id } = route.params;
   // Only the Leads screen passes this. The other three entry points (home
   // preview, follow-ups list, bell) reach a lead without it, and the detail
@@ -138,11 +138,11 @@ export function LeadDetailScreen() {
   const [followupsError, setFollowupsError] = useState(false);
 
   /**
-   * A failed WhatsApp hand-off. Reported next to the button rather than
-   * through the page-level `error`, which belongs to the lead's own load —
+   * A failed WhatsApp or dialer hand-off. Reported next to the buttons rather
+   * than through the page-level `error`, which belongs to the lead's own load —
    * mixing the two would blank the screen over a link that would not open.
    */
-  const [whatsappError, setWhatsappError] = useState<string | null>(null);
+  const [contactError, setContactError] = useState<string | null>(null);
 
   /**
    * The pipeline value the lead held before it was moved into the follow-up
@@ -522,9 +522,30 @@ export function LeadDetailScreen() {
       })),
     };
 
-    setWhatsappError(null);
+    setContactError(null);
     Linking.openURL(whatsappShareUrl(message)).catch(() => {
-      setWhatsappError('Could not open WhatsApp on this device.');
+      setContactError('Could not open WhatsApp on this device.');
+    });
+  };
+
+  /**
+   * Opens the device dialer with the lead's phone number.
+   *
+   * `tel:` only asks the phone app to pre-fill the number — it does not place
+   * the call itself, which is the behaviour both platforms agree on. Spaces,
+   * brackets and dashes are stripped because some dialers reject a `tel:` URI
+   * that contains them.
+   */
+  const openDialer = () => {
+    const number = phoneNumber.replace(/[^\d+]/g, '');
+    if (!number) {
+      setContactError('This lead has no phone number to call.');
+      return;
+    }
+
+    setContactError(null);
+    Linking.openURL(`tel:${number}`).catch(() => {
+      setContactError('Could not open the dialer on this device.');
     });
   };
 
@@ -568,8 +589,8 @@ export function LeadDetailScreen() {
             disabled={!canEditLead || stageForbidden || reverting}
             hint={
               canEditLead &&
-              followUpStageId !== null &&
-              detail?.pipeline === followUpStageId
+                followUpStageId !== null &&
+                detail?.pipeline === followUpStageId
                 ? `This lead is in ${followUpStageName}. Choosing it again opens the follow-up form.`
                 : undefined
             }
@@ -704,9 +725,9 @@ export function LeadDetailScreen() {
           </Text>
         </View>
 
-        {whatsappError ? (
+        {contactError ? (
           <Text className="text-red-500 text-xs font-lato mt-2">
-            {whatsappError}
+            {contactError}
           </Text>
         ) : null}
       </Card>
@@ -725,6 +746,17 @@ export function LeadDetailScreen() {
           </TouchableOpacity>
         ) : null}
 
+        {phoneNumber ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={openDialer}
+            className="flex-row items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary-700"
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${title} at ${phoneNumber}`}>
+            <Phone size={19} color="#FFFFFF" />
+          </TouchableOpacity>
+        ) : null}
+
 
         {canEditLead ? (
           <Button
@@ -734,12 +766,10 @@ export function LeadDetailScreen() {
           />
         ) : null}
 
-        {canCreateMeeting ? (
-          <Button
-            icon={<CalendarPlus size={19} color="#FFFFFF" />}
-            onPress={() => setMeetingOpen(true)}
-          />
-        ) : null}
+        {/* <Button */}
+        {/*   icon={<CalendarPlus size={19} color="#FFFFFF" />} */}
+        {/*   onPress={() => setMeetingOpen(true)} */}
+        {/* /> */}
       </Card>
 
 
@@ -782,121 +812,127 @@ export function LeadDetailScreen() {
 
       {/* ---------- Meetings ---------- */}
       {canViewMeetings ? (
-      <Card className="bg-white rounded-2xl p-4 mt-4">
-        <View className="flex-row items-center justify-between gap-3 mb-3">
-          <Text className="font-lato-bold text-base text-neutral-900">
-            Meetings
-          </Text>
+        <Card className="bg-white rounded-2xl p-4 mt-4">
+          <View className="flex-row items-center justify-between gap-3 mb-3">
+            <Text className="font-lato-bold text-base text-neutral-900">
+              Meetings
+            </Text>
 
-        </View>
+            <Button
+              title="Create meeting"
+              size="sm"
+              icon={<CalendarPlus size={16} color="#FFFFFF" />}
+              onPress={() => setMeetingOpen(true)}
+            />
+          </View>
 
-        {leadMeetings.length === 0 ? (
-          <Text className="font-lato text-xs text-neutral-600 leading-5">
-            No meetings logged against this lead yet.
-          </Text>
-        ) : (
-          leadMeetings.map((meeting, index) => {
-            const kind = meetingKind(meeting);
+          {leadMeetings.length === 0 ? (
+            <Text className="font-lato text-xs text-neutral-600 leading-5">
+              No meetings logged against this lead yet.
+            </Text>
+          ) : (
+            leadMeetings.map((meeting, index) => {
+              const kind = meetingKind(meeting);
 
-            return (
-              <View
-                key={meeting.id || index}
-                className="py-3"
-                style={
-                  index > 0
-                    ? { borderTopWidth: 1, borderTopColor: '#EEF0FF' }
-                    : undefined
-                }>
-                <View className="flex-row items-center justify-between gap-3">
-                  <Text className="font-lato-bold text-sm text-neutral-900">
-                    {[meeting.date, meeting.time].filter(Boolean).join(' · ') ||
-                      'No date'}
-                  </Text>
-                  {kind ? (
-                    <View className="rounded-full bg-primary-200 px-3 py-1">
-                      <Text className="font-lato-bold text-[11px] text-primary-700">
-                        {kind}
-                      </Text>
-                    </View>
+              return (
+                <View
+                  key={meeting.id || index}
+                  className="py-3"
+                  style={
+                    index > 0
+                      ? { borderTopWidth: 1, borderTopColor: '#EEF0FF' }
+                      : undefined
+                  }>
+                  <View className="flex-row items-center justify-between gap-3">
+                    <Text className="font-lato-bold text-sm text-neutral-900">
+                      {[meeting.date, meeting.time].filter(Boolean).join(' · ') ||
+                        'No date'}
+                    </Text>
+                    {kind ? (
+                      <View className="rounded-full bg-primary-200 px-3 py-1">
+                        <Text className="font-lato-bold text-[11px] text-primary-700">
+                          {kind}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {meeting.description ? (
+                    <Text className="font-lato text-sm text-neutral-700 leading-5 mt-1.5">
+                      {meeting.description}
+                    </Text>
                   ) : null}
                 </View>
-
-                {meeting.description ? (
-                  <Text className="font-lato text-sm text-neutral-700 leading-5 mt-1.5">
-                    {meeting.description}
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })
-        )}
-      </Card>
+              );
+            })
+          )}
+        </Card>
       ) : null}
 
       {/* ---------- Follow-up history ---------- */}
       {canViewFollowUps ? (
-      <Card className="bg-white rounded-2xl p-4 mt-4">
-        {/* No "Schedule" button: moving the lead into the follow-up stage is
+        <Card className="bg-white rounded-2xl p-4 mt-4">
+          {/* No "Schedule" button: moving the lead into the follow-up stage is
             what schedules one, so the form opens from the Stage card instead
             of from here. */}
-        <Text className="font-lato-bold text-base text-neutral-900 mb-3">
-          Follow-ups
-        </Text>
-
-        {followups.length === 0 ? (
-          <Text className="font-lato text-xs text-neutral-600 leading-5">
-            {/* A failed read must not read as an empty history. */}
-            {followupsError
-              ? 'Could not load follow-ups.'
-              : 'Nothing scheduled for this lead.'}
+          <Text className="font-lato-bold text-base text-neutral-900 mb-3">
+            Follow-ups
           </Text>
-        ) : (
-          followups.map((followUp, index) => {
-            const done = followUp.status.toLowerCase() === 'done';
 
-            return (
-              <View
-                key={followUp.id || index}
-                className="py-3"
-                style={
-                  index > 0
-                    ? { borderTopWidth: 1, borderTopColor: '#EEF0FF' }
-                    : undefined
-                }>
-                <View className="flex-row items-center justify-between gap-3">
-                  <Text className="font-lato-bold text-sm text-neutral-900">
-                    {[followUp.date, followUp.time].filter(Boolean).join(' · ') ||
-                      'No date'}
-                  </Text>
-                  {done ? (
-                    <Text className="font-lato text-xs text-neutral-500">
-                      Done
+          {followups.length === 0 ? (
+            <Text className="font-lato text-xs text-neutral-600 leading-5">
+              {/* A failed read must not read as an empty history. */}
+              {followupsError
+                ? 'Could not load follow-ups.'
+                : 'Nothing scheduled for this lead.'}
+            </Text>
+          ) : (
+            followups.map((followUp, index) => {
+              const done = followUp.status.toLowerCase() === 'done';
+
+              return (
+                <View
+                  key={followUp.id || index}
+                  className="py-3"
+                  style={
+                    index > 0
+                      ? { borderTopWidth: 1, borderTopColor: '#EEF0FF' }
+                      : undefined
+                  }>
+                  <View className="flex-row items-center justify-between gap-3">
+                    <Text className="font-lato-bold text-sm text-neutral-900">
+                      {[followUp.date, followUp.time].filter(Boolean).join(' · ') ||
+                        'No date'}
                     </Text>
-                  ) : canEditFollowUps ? (
-                    <Button
-                      title="Mark done"
-                      size="sm"
-                      variant="outlined"
-                      loading={busyFollowUpId === followUp.id}
-                      disabled={busyFollowUpId !== null}
-                      onPress={() => onFollowUpDone(followUp.id)}
-                    />
+                    {done ? (
+                      <Text className="font-lato text-xs text-neutral-500">
+                        Done
+                      </Text>
+                    ) : canEditFollowUps ? (
+                      <Button
+                        title="Mark done"
+                        size="sm"
+                        variant="outlined"
+                        loading={busyFollowUpId === followUp.id}
+                        disabled={busyFollowUpId !== null}
+                        onPress={() => onFollowUpDone(followUp.id)}
+                      />
+                    ) : null}
+                  </View>
+
+                  {followUp.comment ? (
+                    <Text className="font-lato text-sm text-neutral-700 leading-5 mt-1.5">
+                      {followUp.comment}
+                    </Text>
                   ) : null}
                 </View>
-
-                {followUp.comment ? (
-                  <Text className="font-lato text-sm text-neutral-700 leading-5 mt-1.5">
-                    {followUp.comment}
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })
-        )}
-      </Card>
+              );
+            })
+          )}
+        </Card>
       ) : null}
 
-      {canCreateMeeting && meetingOpen ? (
+      {meetingOpen ? (
         <MeetingSheet
           visible
           leadId={leadId}

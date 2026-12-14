@@ -428,9 +428,9 @@ export function RequestsScreen() {
           />
         </View>
 
-        <Text className="text-neutral-700 text-sm font-lato mt-3 leading-5">
-          {HELPER_TEXT}
-        </Text>
+        {/* <Text className="text-neutral-700 text-sm font-lato mt-3 leading-5"> */}
+        {/*   {HELPER_TEXT} */}
+        {/* </Text> */}
 
         {error && (
           <Text className="text-red-500 text-sm font-lato mt-3 text-center">

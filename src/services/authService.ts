@@ -169,6 +169,7 @@ export async function signIn({
     password,
   });
 
+
   if (!isRecord(data) || !isRecord(data.employee)) {
     throw new ApiError(0, 'Login response was malformed. Please try again.');
   }
